@@ -1,6 +1,7 @@
 import React from 'react'
 import Navbar from '../components/Navbar'
 import { motion } from 'motion/react'
+import { FiGlobe } from 'react-icons/fi'
 import img from '../assets/HP_img.png'
 import FooterComponents from '../components/FooterComponents'
 import { useNavigate } from 'react-router'
@@ -41,7 +42,7 @@ function Home() {
               transform: "translateZ(40px)",
               textShadow: "0 18px 40px rgba(0,0,0,0.25)",
             }}>
-              Generate exam-focused notes, project documentation,
+              Generate exam-focused notes,
               flow diagrams and revision-ready content using AI —
               faster, cleaner and smarter.
             </motion.p>
@@ -100,9 +101,9 @@ function Home() {
         />
 
         <Feature 
-          icon="📁" 
-          title="Project Notes" 
-          des="Well-structured content for assignments and projects." 
+          icon={<FiGlobe />} 
+          title="Multiple Languages" 
+          des="Generate notes in your preferred language." 
         />
 
         <Feature 

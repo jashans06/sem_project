@@ -42,7 +42,8 @@ function TopicForm({setResult, setNoteId, setTopic: setResultTopic, setLanguage:
     const [smartStudySections, setSmartStudySections] = useState(
       () => prefill?.smartStudySections ?? getRememberedSmartStudySections()
     )
-    const [showPrefillNotice, setShowPrefillNotice] = useState(Boolean(prefill));
+    const [
+      showPrefillNotice, setShowPrefillNotice] = useState(Boolean(prefill));
     const [generationSeconds, setGenerationSeconds] = useState(0)
     const dispatch = useDispatch()
 
