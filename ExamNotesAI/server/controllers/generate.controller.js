@@ -3,7 +3,7 @@ import {
   generateGeminiResponse,
   GeminiServiceError
 } from "../services/gemini.services.js"
-import { buildPrompt } from "../utils/promptBuilder.js"
+import { buildPrompt, getContentDepth } from "../utils/promptBuilder.js"
 import Notes from "../models/notes.model.js"
 import { chargeCredits, refundCredits } from "../utils/credits.js"
 import { normalizeNoteLanguage } from "../utils/noteLanguages.js"
@@ -92,7 +92,12 @@ export const generateNotes = async (req, res) => {
         language
     });
 
-    const generationResult = await generateGeminiResponse(prompt)
+    const depth = getContentDepth(classLevel, examType)
+    const generationResult = await generateGeminiResponse(prompt, {
+      maxOutputTokens: revisionMode
+        ? Math.min(depth.outputTokens, 6144)
+        : depth.outputTokens
+    })
     if (
       !generationResult ||
       typeof generationResult !== "object" ||

@@ -47,10 +47,30 @@ const notesSchema =  new mongoose.Schema({
         default: {}
     },
 
+    flashcardProgress: [{
+        cardIndex: Number,
+        box: Number,
+        dueAt: Date,
+        lastReviewedAt: Date,
+        reviewCount: Number,
+        lapseCount: Number
+    }],
+
+    topicExplanations: [{
+        topic: String,
+        explanation: String,
+        createdAt: Date
+    }],
+
     quizAttempts: [{
         score: Number,
         total: Number,
         wrongTopics: [String],
+        perTopicResults: [{
+            topic: String,
+            correct: Number,
+            total: Number
+        }],
         takenAt: Date
     }]
 },{timestamps:true})

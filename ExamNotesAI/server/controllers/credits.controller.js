@@ -49,15 +49,14 @@ const addCreditsOnce = async (session) => {
 
 export const createCreditsOrder = async (req, res) => {
   try {
-    console.log("👉 API HIT");
-    console.log("👉 BODY:", req.body);
+    console.log(" API HIT");
+    console.log(" BODY:", req.body);
 
     const userId = req.userId;
 
-    // ✅ FIX 1: amount number madhe convert
     const amt = Number(req.body.amount);
 
-    // ✅ validation
+    //  validation
     if (!CREDIT_MAP[amt]) {
       return res.status(400).json({
         message: "Invalid credit plan",
@@ -97,13 +96,13 @@ export const createCreditsOrder = async (req, res) => {
       },
     });
 
-    console.log("✅ SESSION CREATED:", session.id);
+    console.log(" SESSION CREATED:", session.id);
 
     res.status(200).json({ url: session.url });
 
   } catch (error) {
-    // ✅ FIX 3: full error print
-    console.log("❌ FULL ERROR 👉", error);
+    //  full error print
+    console.log(" FULL ERROR ", error);
 
     res.status(500).json({
       message: error.message || "Stripe error",
@@ -149,7 +148,7 @@ export const stripeWebhook = async (req, res) => {
       process.env.STRIPE_WEBHOOK_SECRET
     );
   } catch (error) {
-    console.log("❌ Webhook signature error:", error.message);
+    console.log(" Webhook signature error:", error.message);
     return res.status(400).send("Webhook Error");
   }
 

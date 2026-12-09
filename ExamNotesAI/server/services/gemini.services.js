@@ -10,7 +10,7 @@ export class GeminiServiceError extends Error {
     }
 }
 
-export const generateGeminiResponse = async (prompt) => {
+export const generateGeminiResponse = async (prompt, options = {}) => {
     const apiKey = process.env.GEMINI_API_KEY?.trim()
     if (!apiKey) {
         throw new Error("GEMINI_API_KEY is not configured on the backend")
@@ -37,7 +37,10 @@ export const generateGeminiResponse = async (prompt) => {
                             }
                         ],
                         generationConfig: {
-                            responseMimeType: "application/json"
+                            responseMimeType: "application/json",
+                            ...(Number.isInteger(options.maxOutputTokens) && options.maxOutputTokens > 0
+                                ? { maxOutputTokens: options.maxOutputTokens }
+                                : {})
                         }
                     })
                 }
