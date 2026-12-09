@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import RechartSetUp from './RechartSetup.jsx'
 import Flashcards from './Flashcards'
 import Quiz from './Quiz'
+import ReadinessPanel from './ReadinessPanel'
 import ReadAloudControl from './ReadAloudControl'
 import { generateNoteExtra } from '../services/api'
 import { updateCredits } from '../redux/userSlice'
@@ -43,13 +44,14 @@ export const MarkdownComponents = {
       <li className="marker:text-indigo-500">{children}</li>
     ),
   }
-function FinalResult({result, noteId, topic, language = "English", initialExtras, notesEditor}) {
+function FinalResult({result, noteId, topic, language = "English", initialExtras, notesEditor, initialTab = "notes"}) {
   const[quickRevision, setQuickRevision] = useState(false);
-  const [activeTab, setActiveTab] = useState("notes")
+  const [activeTab, setActiveTab] = useState(initialTab)
   const [extras, setExtras] = useState(initialExtras || {})
   const [loadingExtra, setLoadingExtra] = useState(false)
   const [extraError, setExtraError] = useState("")
   const [selectedQuizIndex, setSelectedQuizIndex] = useState(null)
+  const [flashcardsReviewMode, setFlashcardsReviewMode] = useState(false)
   const dispatch = useDispatch()
   const noteSections = useMemo(
     () => (typeof result?.notes === "string"
@@ -62,7 +64,7 @@ function FinalResult({result, noteId, topic, language = "English", initialExtras
     [result?.notes]
   )
   const extraSections = getValidExtraSections(result?.extraSections)
-  const extraCosts = { flashcards: 3, quiz: 5, modelAnswers: 5 }
+  const extraCosts = { flashcards: 0, quiz: 5, modelAnswers: 0 }
   const quizSets = Array.isArray(extras.quizSets) && extras.quizSets.length
     ? extras.quizSets
     : extras.quiz
@@ -72,11 +74,14 @@ function FinalResult({result, noteId, topic, language = "English", initialExtras
     ? quizSets.length - 1
     : Math.min(selectedQuizIndex, quizSets.length - 1)
 
-  const createExtra = async (type, newSet = false) => {
+  const createExtra = async (type, newSet = false, focusTopics) => {
     setLoadingExtra(true)
     setExtraError("")
     try {
-      const response = await generateNoteExtra(noteId, type, newSet ? { newSet: true } : {})
+      const options = {}
+      if (newSet) options.newSet = true
+      if (Array.isArray(focusTopics) && focusTopics.length) options.focusTopics = focusTopics
+      const response = await generateNoteExtra(noteId, type, options)
       setExtras((current) => ({
         ...current,
         [type]: response.data,
@@ -87,6 +92,9 @@ function FinalResult({result, noteId, topic, language = "English", initialExtras
       }
       if (typeof response.creditsLeft === "number") {
         dispatch(updateCredits(response.creditsLeft))
+      }
+      if (type === "quiz" && Array.isArray(focusTopics) && focusTopics.length) {
+        setActiveTab("quiz")
       }
     } catch (error) {
       console.error("Study extra generation failed:", error)
@@ -135,7 +143,8 @@ function FinalResult({result, noteId, topic, language = "English", initialExtras
         ["notes", "Notes"],
         ["flashcards", "Flashcards"],
         ["quiz", "Quiz"],
-        ["modelAnswers", "Model Answers"]
+        ["modelAnswers", "Model Answers"],
+        ["readiness", "Readiness"]
       ].map(([tab, label]) => (
         <MotionButton
           type="button"
@@ -387,7 +396,20 @@ function FinalResult({result, noteId, topic, language = "English", initialExtras
     </section>}
     </>}
 
-    {activeTab !== "notes" && (
+    {activeTab === "readiness" && (
+      <section className="print:hidden">
+        <ReadinessPanel
+          noteId={noteId}
+          onSwitchTab={(tab) => {
+            if (tab === "flashcards") setFlashcardsReviewMode(true)
+            setActiveTab(tab)
+          }}
+          onTargetedQuiz={(focusTopics) => createExtra("quiz", true, focusTopics)}
+        />
+      </section>
+    )}
+
+    {activeTab !== "notes" && activeTab !== "readiness" && (
       <div className="space-y-5">
         <h2 className="text-2xl font-bold text-indigo-700">
           {activeTab === "modelAnswers"
@@ -417,13 +439,17 @@ function FinalResult({result, noteId, topic, language = "English", initialExtras
             onClick={() => createExtra(activeTab)}
             className="rounded-lg bg-indigo-600 px-5 py-3 font-medium text-white disabled:opacity-50"
           >
-            Generate {activeTab === "modelAnswers" ? "Model Answers" : activeTab === "flashcards" ? "Flashcards" : "Quiz"} ({extraCosts[activeTab]} credits)
+            Generate {activeTab === "modelAnswers" ? "Model Answers" : activeTab === "flashcards" ? "Flashcards" : "Quiz"} (free)
           </button>
           )
         )}
 
         {!loadingExtra && activeTab === "flashcards" && extras.flashcards && (
-          <Flashcards cards={extras.flashcards} />
+          <Flashcards
+            cards={extras.flashcards}
+            noteId={noteId}
+            initialReviewMode={flashcardsReviewMode}
+          />
         )}
         {!loadingExtra && activeTab === "quiz" && quizSets.length > 0 && (
           <div className="space-y-5">

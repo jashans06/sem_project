@@ -78,3 +78,37 @@ export const saveQuizAttempt = async (noteId, attempt) => {
   )
   return result.data
 }
+
+export const getNoteReadiness = async (noteId) => {
+  const result = await axios.get(
+    `${serverUrl}/api/notes/${noteId}/readiness`,
+    { withCredentials: true }
+  )
+  return result.data
+}
+
+export const getFlashcardSchedule = async (noteId) => {
+  const result = await axios.get(
+    `${serverUrl}/api/notes/${noteId}/flashcards/schedule`,
+    { withCredentials: true }
+  )
+  return result.data
+}
+
+export const reviewFlashcard = async (noteId, cardIndex, rating) => {
+  const result = await axios.post(
+    `${serverUrl}/api/notes/${noteId}/flashcards/review`,
+    { cardIndex, rating },
+    { withCredentials: true }
+  )
+  return result.data
+}
+
+export const getTopicExplanation = async (noteId, topic) => {
+  const result = await axios.post(
+    `${serverUrl}/api/notes/${noteId}/topic-explanation`,
+    { topic },
+    { withCredentials: true }
+  )
+  return result.data
+}

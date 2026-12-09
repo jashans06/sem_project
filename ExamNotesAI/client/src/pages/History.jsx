@@ -38,6 +38,9 @@ function History() {
   const [editedNotes, setEditedNotes] = useState("")
   const [savingNotes, setSavingNotes] = useState(false)
   const [editError, setEditError] = useState("")
+  const [readinessSummary, setReadinessSummary] = useState(null)
+  const [summaryLoading, setSummaryLoading] = useState(true)
+  const [requestedTab, setRequestedTab] = useState("notes")
 
   useEffect(() => {
     const desktopQuery = window.matchMedia("(min-width: 1024px)")
@@ -73,6 +76,23 @@ function History() {
     return () => { isMounted = false }
   }, [listRetry])
 
+  useEffect(() => {
+    let isMounted = true
+    setSummaryLoading(true)
+    axios.get(serverUrl + "/api/notes/readiness-summary", { withCredentials: true })
+      .then((response) => {
+        if (isMounted) setReadinessSummary(response.data)
+      })
+      .catch((error) => {
+        console.error("Failed to load readiness summary:", error)
+        if (isMounted) setReadinessSummary(null)
+      })
+      .finally(() => {
+        if (isMounted) setSummaryLoading(false)
+      })
+    return () => { isMounted = false }
+  }, [])
+
   const normalizedSearch = normalizeText(search)
   const examOptions = useMemo(() => {
     const options = new Map()
@@ -99,6 +119,10 @@ function History() {
   }, [topics, normalizedSearch, examFilter, sortNewestFirst])
 
   const hasActiveFilters = Boolean(normalizedSearch || examFilter)
+  const summaryByNote = useMemo(() => {
+    const entries = Array.isArray(readinessSummary?.notes) ? readinessSummary.notes : []
+    return new Map(entries.map((item) => [String(item.noteId), item]))
+  }, [readinessSummary])
   const selectedMetadata = selectedNote
     ? topics.find((note) => note._id === selectedNote._id) || selectedNote
     : null
@@ -117,12 +141,16 @@ function History() {
     setEditError("")
   }
 
-  const openNotes = async (noteId, force = false) => {
-    if (!force && noteId === activeNoteId) return true
+  const openNotes = async (noteId, force = false, initialTab = "notes") => {
+    if (!force && noteId === activeNoteId) {
+      setRequestedTab(initialTab)
+      return true
+    }
     if (loading || savingNotes) return false
     if (!confirmDiscardEdits()) return false
 
     clearEditor()
+    setRequestedTab(initialTab)
     setLoading(true)
     setNoteError("")
     setSelectedNote(null)
@@ -412,6 +440,13 @@ function History() {
                             <FiGlobe aria-hidden="true" />
                             {getNoteLanguageLabel(note.language || "English")}
                           </span>
+                          {summaryByNote.has(String(note._id)) && (
+                            <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-indigo-200">
+                              {summaryByNote.get(String(note._id)).headlineReadiness === "no data"
+                                ? "No practice yet"
+                                : `${summaryByNote.get(String(note._id)).headlineReadiness}%`}
+                            </span>
+                          )}
                         </span>
                         <span className='mt-2 flex flex-wrap gap-3 text-xs text-gray-300'>
                           {note.revisionMode && <span>⚡ Revision</span>}
@@ -461,9 +496,57 @@ function History() {
             </div>
           )}
           {!loading && !noteError && !selectedNote && (
-            <div className="flex h-full items-center justify-center text-gray-400">
-              Select a topic from the Sidebar
-            </div>
+            summaryLoading ? (
+              <div className="animate-pulse space-y-4" aria-label="Loading study dashboard">
+                <div className="h-24 rounded-xl bg-gray-100" />
+                <div className="h-16 rounded-xl bg-gray-100" />
+              </div>
+            ) : readinessSummary ? (
+              <div className="space-y-5">
+                <section className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-5">
+                  <h2 className="text-xl font-bold text-indigo-700">Study Dashboard</h2>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg bg-white p-4">
+                      <p className="text-xs text-gray-500">Overall readiness</p>
+                      <p className="mt-1 text-2xl font-bold text-indigo-700">
+                        {readinessSummary.averageReadiness === null ? "No data" : `${readinessSummary.averageReadiness}%`}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-white p-4">
+                      <p className="text-xs text-gray-500">Notes practised</p>
+                      <p className="mt-1 text-2xl font-bold text-gray-800">{readinessSummary.notesWithData}</p>
+                    </div>
+                  </div>
+                </section>
+                {Array.isArray(readinessSummary.weakTopics) && readinessSummary.weakTopics.length > 0 && (
+                  <section className="rounded-xl border border-gray-200 p-5">
+                    <h3 className="font-semibold text-gray-800">Highest-priority weak topics</h3>
+                    <div className="mt-3 space-y-2">
+                      {readinessSummary.weakTopics.map((item) => (
+                        <button
+                          type="button"
+                          key={`${item.noteId}-${item.topic}`}
+                          onClick={() => openNotes(item.noteId, true, "readiness")}
+                          className="flex w-full items-start justify-between gap-3 rounded-lg border border-gray-200 p-3 text-left hover:bg-indigo-50"
+                        >
+                          <span>
+                            <span className="mr-2 text-amber-700">{item.stars || "⭐"}</span>
+                            <span className="font-medium text-gray-800">{item.topic}</span>
+                            <span className="mt-1 block text-xs text-gray-500">{item.noteTopic}</span>
+                          </span>
+                          <span className="text-xs font-semibold text-gray-600">{item.status}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                <p className="text-center text-sm text-gray-400">Select a note to continue studying.</p>
+              </div>
+            ) : (
+              <div className="flex h-full items-center justify-center text-gray-400">
+                Select a topic from the Sidebar
+              </div>
+            )
           )}
 
           {!loading && selectedNote && (
@@ -510,12 +593,13 @@ function History() {
                 </div>
               </div>
               <FinalResult
-                key={selectedNote._id}
+                key={`${selectedNote._id}-${requestedTab}`}
                 result={selectedNote.content}
                 noteId={selectedNote._id}
                 topic={selectedNote.topic}
                 language={selectedNote.language || "English"}
                 initialExtras={selectedNote.extras}
+                initialTab={requestedTab}
                 notesEditor={isEditingNotes ? (
                   <div className="space-y-3">
                     <p className="text-xs text-gray-500">

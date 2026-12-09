@@ -26,13 +26,31 @@ function Quiz({noteId, questions, onQuit, onGenerateAnother, nextQuizCost}) {
       (_, index) => answers[index] !== questions[index].correctIndex
     )
     const wrongTopics = [...new Set(wrongQuestions.map((item) => item.topic))]
+    const topicResults = questions.reduce((results, question, index) => {
+      if (typeof question.topic !== "string") return results
+      const topic = question.topic.trim()
+      if (!topic) return results
+      const existing = results.find((item) => item.topic === topic)
+      if (existing) {
+        existing.total += 1
+        if (answers[index] === question.correctIndex) existing.correct += 1
+      } else {
+        results.push({
+          topic,
+          correct: answers[index] === question.correctIndex ? 1 : 0,
+          total: 1
+        })
+      }
+      return results
+    }, [])
     setSaving(true)
     setCompleted(true)
     try {
       await saveQuizAttempt(noteId, {
         score,
         total: questions.length,
-        wrongTopics
+        wrongTopics,
+        perTopicResults: topicResults
       })
     } catch (error) {
       console.error("Quiz attempt save failed:", error)
