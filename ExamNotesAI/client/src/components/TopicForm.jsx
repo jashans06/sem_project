@@ -44,7 +44,6 @@ function TopicForm({setResult, setNoteId, setTopic: setResultTopic, setLanguage:
     )
     const [
       showPrefillNotice, setShowPrefillNotice] = useState(Boolean(prefill));
-    const [generationSeconds, setGenerationSeconds] = useState(0)
     const dispatch = useDispatch()
 
     useEffect(() => {
@@ -141,14 +140,12 @@ function TopicForm({setResult, setNoteId, setTopic: setResultTopic, setLanguage:
           setResultLanguage(result.language || DEFAULT_NOTE_LANGUAGE)
           setShowPrefillNotice(false)
           setLoading(false)
-          setClassLevel("")
           setTopic("")
           setInputMode("topic")
           setSourceText("")
           setPdfName("")
           setPdfTruncated(false)
           setPdfTooShort(false)
-          setExamType("")
           setIncludeChart(false)
           setRevisionMode(false)
           setIncludeDiagram(false)
@@ -168,20 +165,6 @@ function TopicForm({setResult, setNoteId, setTopic: setResultTopic, setLanguage:
 
       }
     }
-
-    useEffect(() => {
-      if (!loading) {
-        setGenerationSeconds(0)
-        return;
-      }
-      const startedAt = Date.now()
-      const interval = setInterval(() => {
-        setGenerationSeconds(Math.floor((Date.now() - startedAt) / 1000))
-      }, 1000)
-      
-      return () => clearInterval(interval);
-
-    }, [loading])
 
   return (
     <motion.div
@@ -381,10 +364,9 @@ function TopicForm({setResult, setNoteId, setTopic: setResultTopic, setLanguage:
             className='h-full w-1/3 bg-gradient-to-r from-green-400 via-emerald-400 to-green-500'
           />
         </div>
-        <div className='flex justify-between text-xs text-gray-300'>
-          <span>Generating your notes...</span>
-          <span>{generationSeconds}s elapsed</span>
-        </div>
+        <p className='text-xs text-gray-300 text-center'>
+          Generating your notes...
+        </p>
         <p className='text-xs text-gray-400 text-center'>
           Detailed or source-based notes can take longer. Please keep this page open while generation finishes.
         </p>
